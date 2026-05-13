@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>サッシ・網戸＆メンテナンス管理</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Hiragino Sans', 'Meiryo', sans-serif; background: #f0f2f5; color: #333; font-size: 14px; }
+
+    /* ─── ヘッダー・タブ ──────────────────────── */
+    header { position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+    .header-title { background: #c0504d; color: #fff; padding: 10px 16px; font-size: 15px; font-weight: bold; }
+    .tabs { display: flex; background: #a83e3b; }
+    .tab-btn {
+      flex: 1; border: none; background: transparent; color: rgba(255,255,255,.65);
+      padding: 11px 8px; font-size: 14px; font-weight: bold; cursor: pointer; transition: .15s;
+    }
+    .tab-btn.active { background: #f0f2f5; color: #c0504d; }
+
+    /* ─── カード（セクション） ───────────────── */
+    .card { background: #fff; margin: 12px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); overflow: hidden; }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 14px; background: #f7f8fa; border-bottom: 1px solid #e4e7eb;
+      cursor: pointer; user-select: none;
+    }
+    .card-head h2 { font-size: 13px; font-weight: bold; color: #444; }
+    .card-head .arrow { font-size: 16px; color: #888; transition: transform .2s; }
+    .card-head.collapsed .arrow { transform: rotate(-90deg); }
+    .card-head.no-toggle { cursor: default; }
+
+    /* ─── フォーム ───────────────────────────── */
+    .form-body { padding: 14px 16px; }
+    .form-row { margin-bottom: 11px; }
+    .form-row label { display: block; font-size: 11px; font-weight: bold; color: #666; margin-bottom: 4px; }
+    .form-row input[type=text],
+    .form-row input[type=number],
+    .form-row input[type=date],
+    .form-row select {
+      width: 100%; padding: 8px 10px; border: 1px solid #cdd3db; border-radius: 5px;
+      font-size: 14px; background: #fff; appearance: none;
+    }
+    .form-row input:focus, .form-row select:focus {
+      outline: none; border-color: #c0504d; box-shadow: 0 0 0 2px rgba(192,80,77,.18);
+    }
+    .cb-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+    .cb-row input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; accent-color: #c0504d; }
+    .cb-row label { font-size: 14px; color: #333; cursor: pointer; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media(max-width:460px){ .form-grid { grid-template-columns: 1fr; } }
+    .btn-add {
+      display: block; width: 100%; margin-top: 10px; padding: 11px;
+      background: #c0504d; color: #fff; border: none; border-radius: 6px;
+      font-size: 14px; font-weight: bold; cursor: pointer; transition: background .15s;
+    }
+    .btn-add:hover { background: #a83e3b; }
+    .btn-add:disabled { background: #8aa8cc; cursor: not-allowed; }
+
+    /* ─── テーブル ───────────────────────────── */
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    thead th {
+      background: #e9edf2; padding: 8px 10px; text-align: left;
+      font-size: 11px; font-weight: bold; color: #555; white-space: nowrap;
+      border-bottom: 2px solid #cdd3db; position: sticky; top: 0;
+    }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid #eaedf0; font-size: 13px; vertical-align: middle; }
+    tbody tr:hover td { background: #f4f7fb; }
+    tbody tr:nth-child(even) td { background: #fafbfc; }
+    tbody tr:nth-child(even):hover td { background: #eef3f9; }
+    .td-amount { text-align: right; white-space: nowrap; }
+    .td-date   { white-space: nowrap; font-size: 12px; }
+    .td-center { text-align: center; }
+    td input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; accent-color: #c0504d; }
+    .no-data { text-align: center; padding: 28px; color: #888; font-style: italic; }
+
+    /* ─── ボタン（テーブル内） ───────────────── */
+    .btn-addr {
+      padding: 4px 10px; background: #5c7fa3; color: #fff;
+      border: none; border-radius: 4px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-addr:hover { background: #4a6a8a; }
+    .btn-edit {
+      padding: 4px 10px; background: #2e7d32; color: #fff;
+      border: none; border-radius: 4px; font-size: 12px; cursor: pointer; white-space: nowrap; margin-right: 4px;
+    }
+    .btn-edit:hover { background: #1b5e20; }
+    .btn-del {
+      padding: 4px 10px; background: #d04040; color: #fff;
+      border: none; border-radius: 4px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-del:hover { background: #b03030; }
+    .btn-refresh {
+      padding: 4px 12px; background: #fff; color: #555;
+      border: 1px solid #cdd3db; border-radius: 4px; font-size: 12px; cursor: pointer;
+    }
+    .btn-refresh:hover { background: #f0f2f5; }
+
+    /* ─── ローディング ───────────────────────── */
+    .loading { text-align: center; padding: 28px; color: #888; }
+    .spinner {
+      display: inline-block; width: 22px; height: 22px;
+      border: 3px solid #ddd; border-top-color: #c0504d;
+      border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── タブコンテンツ ─────────────────────── */
+    .tab-content { display: none; padding-bottom: 24px; }
+    .tab-content.active { display: block; }
+
+    /* ─── 住所モーダル ───────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.48); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 10px; padding: 24px 20px 20px;
+      max-width: 340px; width: 88%; box-shadow: 0 8px 28px rgba(0,0,0,.3);
+    }
+    .modal-box h3 { font-size: 13px; color: #666; margin-bottom: 10px; }
+    .modal-box p  { font-size: 15px; line-height: 1.7; min-height: 28px; margin-bottom: 18px; word-break: break-all; }
+    .btn-close {
+      width: 100%; padding: 10px; background: #6c757d; color: #fff;
+      border: none; border-radius: 6px; font-size: 14px; cursor: pointer;
+    }
+    .btn-close:hover { background: #5a6268; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ ヘッダー ═══════════════════════════════════════════ -->
+<header>
+  <div class="header-title">サッシ・網戸＆メンテナンス管理</div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('sash', this)">サッシ・網戸</button>
+    <button class="tab-btn"        onclick="switchTab('maint', this)">メンテナンス</button>
+  </div>
+</header>
+
+<!-- ═══ サッシ・網戸 タブ ══════════════════════════════════ -->
+<div id="tab-sash" class="tab-content active">
+
+  <!-- 入力フォーム -->
+  <div class="card">
+    <div class="card-head" onclick="toggleCard('sash-form-body', this)">
+      <h2>＋ 新規追加</h2>
+      <span class="arrow">▼</span>
+    </div>
+    <div id="sash-form-body" class="form-body">
+      <div class="form-row">
+        <label>現場名 <span style="color:#c0392b">*</span></label>
+        <input type="text" id="s-siteName" placeholder="現場名を入力">
+      </div>
+      <div class="form-row">
+        <label>住所</label>
+        <input type="text" id="s-address" placeholder="住所を入力">
+      </div>
+      <div class="form-row">
+        <label>担当者</label>
+        <select id="s-staff"><option value="">── 選択 ──</option></select>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>サッシ金額（円）</label>
+          <input type="number" id="s-sashAmount" placeholder="0" min="0">
+        </div>
+        <div class="form-row">
+          <label>サッシ納入日</label>
+          <input type="date" id="s-sashDeliveryDate">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="cb-row">
+          <input type="checkbox" id="s-sashBilled">
+          <label for="s-sashBilled">サッシ請求済み</label>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>網戸金額（円）</label>
+          <input type="number" id="s-screenAmount" placeholder="0" min="0">
+        </div>
+        <div class="form-row">
+          <label>網戸取付日</label>
+          <input type="date" id="s-screenInstallDate">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="cb-row">
+          <input type="checkbox" id="s-screenBilled">
+          <label for="s-screenBilled">網戸請求済み</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>鍵持参日</label>
+        <input type="date" id="s-keyDate">
+      </div>
+      <button class="btn-add" id="s-add-btn" onclick="addSashRow()">追加</button>
+    </div>
+  </div>
+
+  <!-- 一覧 -->
+  <div class="card">
+    <div class="card-head no-toggle" style="cursor:default">
+      <h2>一覧</h2>
+      <button class="btn-refresh" onclick="loadSashData()">更新</button>
+    </div>
+    <div class="tbl-wrap">
+      <div id="sash-loading" class="loading"><span class="spinner"></span>読み込み中...</div>
+      <table id="sash-table" style="display:none">
+        <thead>
+          <tr>
+            <th>現場名</th>
+            <th>住所</th>
+            <th>担当者</th>
+            <th>サッシ金額</th>
+            <th>サッシ納入日</th>
+            <th>サッシ請求</th>
+            <th>網戸金額</th>
+            <th>網戸取付日</th>
+            <th>網戸請求</th>
+            <th>鍵持参日</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="sash-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ メンテナンス タブ ═══════════════════════════════════ -->
+<div id="tab-maint" class="tab-content">
+
+  <!-- 入力フォーム -->
+  <div class="card">
+    <div class="card-head" onclick="toggleCard('maint-form-body', this)">
+      <h2>＋ 新規追加</h2>
+      <span class="arrow">▼</span>
+    </div>
+    <div id="maint-form-body" class="form-body">
+      <div class="form-row">
+        <label>現場名 <span style="color:#c0392b">*</span></label>
+        <input type="text" id="m-siteName" placeholder="現場名を入力">
+      </div>
+      <div class="form-row">
+        <label>担当者</label>
+        <select id="m-staff"><option value="">── 選択 ──</option></select>
+      </div>
+      <div class="form-row">
+        <label>メンテ内容</label>
+        <input type="text" id="m-content" placeholder="メンテ内容を入力">
+      </div>
+      <div class="form-row">
+        <label>メンテ金額（円）</label>
+        <input type="number" id="m-amount" placeholder="0" min="0">
+      </div>
+      <div class="form-row">
+        <div class="cb-row">
+          <input type="checkbox" id="m-billed">
+          <label for="m-billed">請求済み</label>
+        </div>
+      </div>
+      <button class="btn-add" id="m-add-btn" onclick="addMaintRow()">追加</button>
+    </div>
+  </div>
+
+  <!-- 一覧 -->
+  <div class="card">
+    <div class="card-head no-toggle" style="cursor:default">
+      <h2>一覧</h2>
+      <button class="btn-refresh" onclick="loadMaintData()">更新</button>
+    </div>
+    <div class="tbl-wrap">
+      <div id="maint-loading" class="loading"><span class="spinner"></span>読み込み中...</div>
+      <table id="maint-table" style="display:none">
+        <thead>
+          <tr>
+            <th>現場名</th>
+            <th>担当者</th>
+            <th>メンテ内容</th>
+            <th>メンテ金額</th>
+            <th>メンテ請求</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="maint-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ サッシ編集モーダル ════════════════════════════════ -->
+<div class="modal-overlay" id="sash-edit-modal" onclick="closeSashEdit(event)">
+  <div class="modal-box" style="max-width:420px; max-height:90vh; overflow-y:auto;">
+    <h3 style="font-size:15px; font-weight:bold; color:#333; margin-bottom:14px;">サッシ・網戸 編集</h3>
+    <input type="hidden" id="se-rowIndex">
+    <div class="form-row"><label>現場名</label><input type="text" id="se-siteName"></div>
+    <div class="form-row"><label>住所</label><input type="text" id="se-address"></div>
+    <div class="form-row"><label>担当者</label><select id="se-staff"></select></div>
+    <div class="form-grid">
+      <div class="form-row"><label>サッシ金額（円）</label><input type="number" id="se-sashAmount" min="0"></div>
+      <div class="form-row"><label>サッシ納入日</label><input type="date" id="se-sashDeliveryDate"></div>
+    </div>
+    <div class="form-row"><div class="cb-row"><input type="checkbox" id="se-sashBilled"><label for="se-sashBilled">サッシ請求済み</label></div></div>
+    <div class="form-grid">
+      <div class="form-row"><label>網戸金額（円）</label><input type="number" id="se-screenAmount" min="0"></div>
+      <div class="form-row"><label>網戸取付日</label><input type="date" id="se-screenInstallDate"></div>
+    </div>
+    <div class="form-row"><div class="cb-row"><input type="checkbox" id="se-screenBilled"><label for="se-screenBilled">網戸請求済み</label></div></div>
+    <div class="form-row"><label>鍵持参日</label><input type="date" id="se-keyDate"></div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn-close" style="background:#6c757d;" onclick="closeSashEdit()">キャンセル</button>
+      <button class="btn-close" id="se-save-btn" style="background:#c0504d;" onclick="saveSashEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ メンテ編集モーダル ════════════════════════════════ -->
+<div class="modal-overlay" id="maint-edit-modal" onclick="closeMaintEdit(event)">
+  <div class="modal-box" style="max-width:420px;">
+    <h3 style="font-size:15px; font-weight:bold; color:#333; margin-bottom:14px;">メンテナンス 編集</h3>
+    <input type="hidden" id="me-rowIndex">
+    <div class="form-row"><label>現場名</label><input type="text" id="me-siteName"></div>
+    <div class="form-row"><label>担当者</label><select id="me-staff"></select></div>
+    <div class="form-row"><label>メンテ内容</label><input type="text" id="me-content"></div>
+    <div class="form-row"><label>メンテ金額（円）</label><input type="number" id="me-amount" min="0"></div>
+    <div class="form-row"><div class="cb-row"><input type="checkbox" id="me-billed"><label for="me-billed">請求済み</label></div></div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn-close" style="background:#6c757d;" onclick="closeMaintEdit()">キャンセル</button>
+      <button class="btn-close" id="me-save-btn" style="background:#c0504d;" onclick="saveMaintEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 住所モーダル ══════════════════════════════════════ -->
+<div class="modal-overlay" id="addr-modal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <h3>住所</h3>
+    <p id="modal-addr"></p>
+    <button class="btn-close" onclick="closeModal()">閉じる</button>
+  </div>
+</div>
+
+<!-- ═══ JavaScript ═════════════════════════════════════════ -->
+<script>
+  var sashData = [];
+  var maintData = [];
+
+  // ─── 初期化 ──────────────────────────────────────────────
+  function init() {
+    loadStaff();
+    loadSashData();
+    loadMaintData();
+  }
+
+  // ─── タブ ────────────────────────────────────────────────
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ─── カード折りたたみ ────────────────────────────────────
+  function toggleCard(bodyId, head) {
+    const body = document.getElementById(bodyId);
+    const hidden = body.style.display === 'none';
+    body.style.display = hidden ? '' : 'none';
+    head.classList.toggle('collapsed', !hidden);
+  }
+
+  // ─── 担当者 ──────────────────────────────────────────────
+  function loadStaff() {
+    google.script.run
+      .withSuccessHandler(list => {
+        const opts = list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+        ['s-staff', 'm-staff'].forEach(id => {
+          document.getElementById(id).innerHTML = '<option value="">── 選択 ──</option>' + opts;
+        });
+      })
+      .withFailureHandler(err => alert('担当者の読み込み失敗: ' + err.message))
+      .getStaffList();
+  }
+
+  // ─── サッシ・網戸 ────────────────────────────────────────
+  function loadSashData() {
+    showLoading('sash');
+    google.script.run
+      .withSuccessHandler(data => { sashData = data; renderSash(data); hideLoading('sash'); })
+      .withFailureHandler(err  => showError('sash', err.message))
+      .getSashData();
+  }
+
+  function renderSash(data) {
+    const tbody = document.getElementById('sash-tbody');
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="11" class="no-data">データがありません</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.slice().reverse().map(r => `
+      <tr>
+        <td>${esc(r.siteName)}</td>
+        <td><button class="btn-addr" data-addr="${esc(r.address)}" onclick="openModal(this)">表示</button></td>
+        <td>${esc(r.staff)}</td>
+        <td class="td-amount">${fmtAmt(r.sashAmount)}</td>
+        <td class="td-date">${r.sashDeliveryDate || ''}</td>
+        <td class="td-center"><input type="checkbox" ${r.sashBilled?'checked':''} onchange="toggleSash(${r.rowIndex},6,this.checked)"></td>
+        <td class="td-amount">${fmtAmt(r.screenAmount)}</td>
+        <td class="td-date">${r.screenInstallDate || ''}</td>
+        <td class="td-center"><input type="checkbox" ${r.screenBilled?'checked':''} onchange="toggleSash(${r.rowIndex},9,this.checked)"></td>
+        <td class="td-date">${r.keyDate || ''}</td>
+        <td>
+          <button class="btn-edit" onclick="openSashEdit(${r.rowIndex})">編集</button>
+          <button class="btn-del"  onclick="delSash(${r.rowIndex})">削除</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function addSashRow() {
+    const siteName = document.getElementById('s-siteName').value.trim();
+    if (!siteName) { alert('現場名を入力してください'); return; }
+    const btn = document.getElementById('s-add-btn');
+    btn.disabled = true; btn.textContent = '追加中...';
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = '追加';
+        if (!res.success) { alert('追加に失敗しました: ' + res.error); return; }
+        clearSashForm(); loadSashData();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = '追加';
+        alert('エラー: ' + err.message);
+      })
+      .addSashData({
+        siteName,
+        address:           document.getElementById('s-address').value.trim(),
+        staff:             document.getElementById('s-staff').value,
+        sashAmount:        document.getElementById('s-sashAmount').value,
+        sashDeliveryDate:  document.getElementById('s-sashDeliveryDate').value,
+        sashBilled:        document.getElementById('s-sashBilled').checked,
+        screenAmount:      document.getElementById('s-screenAmount').value,
+        screenInstallDate: document.getElementById('s-screenInstallDate').value,
+        screenBilled:      document.getElementById('s-screenBilled').checked,
+        keyDate:           document.getElementById('s-keyDate').value
+      });
+  }
+
+  function clearSashForm() {
+    ['s-siteName','s-address','s-sashAmount','s-sashDeliveryDate',
+     's-screenAmount','s-screenInstallDate','s-keyDate'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('s-staff').value = '';
+    document.getElementById('s-sashBilled').checked   = false;
+    document.getElementById('s-screenBilled').checked = false;
+  }
+
+  function delSash(rowIndex) {
+    if (!confirm('この行を削除しますか？')) return;
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res.success) { alert('削除失敗: ' + res.error); return; }
+        loadSashData();
+      })
+      .withFailureHandler(err => alert('エラー: ' + err.message))
+      .deleteSashRow(rowIndex);
+  }
+
+  function toggleSash(rowIndex, col, value) {
+    google.script.run
+      .withFailureHandler(err => alert('保存失敗: ' + err.message))
+      .toggleSashCheckbox(rowIndex, col, value);
+  }
+
+  // ─── メンテナンス ────────────────────────────────────────
+  function loadMaintData() {
+    showLoading('maint');
+    google.script.run
+      .withSuccessHandler(data => { maintData = data; renderMaint(data); hideLoading('maint'); })
+      .withFailureHandler(err  => showError('maint', err.message))
+      .getMaintenanceData();
+  }
+
+  function renderMaint(data) {
+    const tbody = document.getElementById('maint-tbody');
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="no-data">データがありません</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.slice().reverse().map(r => `
+      <tr>
+        <td>${esc(r.siteName)}</td>
+        <td>${esc(r.staff)}</td>
+        <td>${esc(r.content)}</td>
+        <td class="td-amount">${fmtAmt(r.amount)}</td>
+        <td class="td-center"><input type="checkbox" ${r.billed?'checked':''} onchange="toggleMaint(${r.rowIndex},this.checked)"></td>
+        <td>
+          <button class="btn-edit" onclick="openMaintEdit(${r.rowIndex})">編集</button>
+          <button class="btn-del"  onclick="delMaint(${r.rowIndex})">削除</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function addMaintRow() {
+    const siteName = document.getElementById('m-siteName').value.trim();
+    if (!siteName) { alert('現場名を入力してください'); return; }
+    const btn = document.getElementById('m-add-btn');
+    btn.disabled = true; btn.textContent = '追加中...';
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = '追加';
+        if (!res.success) { alert('追加に失敗しました: ' + res.error); return; }
+        clearMaintForm(); loadMaintData();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = '追加';
+        alert('エラー: ' + err.message);
+      })
+      .addMaintenanceData({
+        siteName,
+        staff:   document.getElementById('m-staff').value,
+        content: document.getElementById('m-content').value.trim(),
+        amount:  document.getElementById('m-amount').value,
+        billed:  document.getElementById('m-billed').checked
+      });
+  }
+
+  function clearMaintForm() {
+    ['m-siteName','m-content','m-amount'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('m-staff').value = '';
+    document.getElementById('m-billed').checked = false;
+  }
+
+  function delMaint(rowIndex) {
+    if (!confirm('この行を削除しますか？')) return;
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res.success) { alert('削除失敗: ' + res.error); return; }
+        loadMaintData();
+      })
+      .withFailureHandler(err => alert('エラー: ' + err.message))
+      .deleteMaintenanceRow(rowIndex);
+  }
+
+  function toggleMaint(rowIndex, value) {
+    google.script.run
+      .withFailureHandler(err => alert('保存失敗: ' + err.message))
+      .toggleMaintenanceCheckbox(rowIndex, value);
+  }
+
+  // ─── サッシ編集モーダル ──────────────────────────────────
+  function openSashEdit(rowIndex) {
+    var r = sashData.find(function(d){ return d.rowIndex === rowIndex; });
+    if (!r) return;
+    document.getElementById('se-rowIndex').value        = rowIndex;
+    document.getElementById('se-siteName').value        = r.siteName   || '';
+    document.getElementById('se-address').value         = r.address    || '';
+    document.getElementById('se-sashAmount').value      = r.sashAmount || '';
+    document.getElementById('se-sashDeliveryDate').value= r.sashDeliveryDate || '';
+    document.getElementById('se-sashBilled').checked    = r.sashBilled;
+    document.getElementById('se-screenAmount').value    = r.screenAmount || '';
+    document.getElementById('se-screenInstallDate').value= r.screenInstallDate || '';
+    document.getElementById('se-screenBilled').checked  = r.screenBilled;
+    document.getElementById('se-keyDate').value         = r.keyDate || '';
+    // 担当者選択肢を同期
+    document.getElementById('se-staff').innerHTML = document.getElementById('s-staff').innerHTML;
+    document.getElementById('se-staff').value = r.staff || '';
+    document.getElementById('sash-edit-modal').classList.add('open');
+  }
+
+  function closeSashEdit(event) {
+    if (!event || event.target === document.getElementById('sash-edit-modal')) {
+      document.getElementById('sash-edit-modal').classList.remove('open');
+    }
+  }
+
+  function saveSashEdit() {
+    var btn = document.getElementById('se-save-btn');
+    btn.disabled = true; btn.textContent = '保存中...';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false; btn.textContent = '保存';
+        if (!res.success) { alert('保存失敗: ' + res.error); return; }
+        document.getElementById('sash-edit-modal').classList.remove('open');
+        loadSashData();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false; btn.textContent = '保存';
+        alert('エラー: ' + err.message);
+      })
+      .updateSashData(Number(document.getElementById('se-rowIndex').value), {
+        siteName:          document.getElementById('se-siteName').value.trim(),
+        address:           document.getElementById('se-address').value.trim(),
+        staff:             document.getElementById('se-staff').value,
+        sashAmount:        document.getElementById('se-sashAmount').value,
+        sashDeliveryDate:  document.getElementById('se-sashDeliveryDate').value,
+        sashBilled:        document.getElementById('se-sashBilled').checked,
+        screenAmount:      document.getElementById('se-screenAmount').value,
+        screenInstallDate: document.getElementById('se-screenInstallDate').value,
+        screenBilled:      document.getElementById('se-screenBilled').checked,
+        keyDate:           document.getElementById('se-keyDate').value
+      });
+  }
+
+  // ─── メンテ編集モーダル ──────────────────────────────────
+  function openMaintEdit(rowIndex) {
+    var r = maintData.find(function(d){ return d.rowIndex === rowIndex; });
+    if (!r) return;
+    document.getElementById('me-rowIndex').value  = rowIndex;
+    document.getElementById('me-siteName').value  = r.siteName || '';
+    document.getElementById('me-content').value   = r.content  || '';
+    document.getElementById('me-amount').value    = r.amount   || '';
+    document.getElementById('me-billed').checked  = r.billed;
+    document.getElementById('me-staff').innerHTML = document.getElementById('m-staff').innerHTML;
+    document.getElementById('me-staff').value     = r.staff || '';
+    document.getElementById('maint-edit-modal').classList.add('open');
+  }
+
+  function closeMaintEdit(event) {
+    if (!event || event.target === document.getElementById('maint-edit-modal')) {
+      document.getElementById('maint-edit-modal').classList.remove('open');
+    }
+  }
+
+  function saveMaintEdit() {
+    var btn = document.getElementById('me-save-btn');
+    btn.disabled = true; btn.textContent = '保存中...';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false; btn.textContent = '保存';
+        if (!res.success) { alert('保存失敗: ' + res.error); return; }
+        document.getElementById('maint-edit-modal').classList.remove('open');
+        loadMaintData();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false; btn.textContent = '保存';
+        alert('エラー: ' + err.message);
+      })
+      .updateMaintenanceData(Number(document.getElementById('me-rowIndex').value), {
+        siteName: document.getElementById('me-siteName').value.trim(),
+        staff:    document.getElementById('me-staff').value,
+        content:  document.getElementById('me-content').value.trim(),
+        amount:   document.getElementById('me-amount').value,
+        billed:   document.getElementById('me-billed').checked
+      });
+  }
+
+  // ─── 住所モーダル ────────────────────────────────────────
+  function openModal(btn) {
+    document.getElementById('modal-addr').textContent = btn.dataset.addr || '（住所未登録）';
+    document.getElementById('addr-modal').classList.add('open');
+  }
+
+  function closeModal(event) {
+    if (!event || event.target === document.getElementById('addr-modal')) {
+      document.getElementById('addr-modal').classList.remove('open');
+    }
+  }
+
+  // ─── ローディング表示 ────────────────────────────────────
+  function showLoading(prefix) {
+    document.getElementById(prefix + '-loading').innerHTML = '<span class="spinner"></span>読み込み中...';
+    document.getElementById(prefix + '-loading').style.display = '';
+    document.getElementById(prefix + '-table').style.display = 'none';
+  }
+  function hideLoading(prefix) {
+    document.getElementById(prefix + '-loading').style.display = 'none';
+    document.getElementById(prefix + '-table').style.display = '';
+  }
+  function showError(prefix, msg) {
+    document.getElementById(prefix + '-loading').innerHTML =
+      '<span style="color:#c0392b">読み込み失敗: ' + esc(msg) + '</span>';
+  }
+
+  // ─── ユーティリティ ──────────────────────────────────────
+  function fmtAmt(val) {
+    if (val === '' || val === null || val === undefined) return '';
+    const n = Number(val);
+    if (isNaN(n) || n === 0) return '';
+    return n.toLocaleString('ja-JP') + '円';
+  }
+
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // 起動
+  init();
+</script>
+</body>
+</html>
